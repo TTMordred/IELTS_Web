@@ -35,7 +35,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Redirect unauthenticated users to /auth (except public routes)
-  const publicRoutes = ["/auth", "/"];
+  const publicRoutes = ["/auth", "/", "/writing-review"];
   const isPublicRoute = publicRoutes.some(
     (route) => request.nextUrl.pathname === route
   );

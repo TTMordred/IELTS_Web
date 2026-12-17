@@ -68,6 +68,14 @@
   box-sizing: border-box;
 }
 
+.rte-display mark {
+  color: var(--color-ink);
+}
+
+.rte-display mark[data-highlight="Emerald"] { background-color: var(--color-emerald-200); }
+.rte-display mark[data-highlight="Sky"] { background-color: var(--color-sky-200); }
+.rte-display mark[data-highlight="Orange"] { background-color: var(--color-orange-200); }
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;

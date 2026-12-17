@@ -11,6 +11,7 @@ import { getRelatedRecords } from "@/app/(app)/record-links-actions";
 import { RelatedRecords } from "@/components/record-links/related-records";
 import { AiGradeWriting } from "@/components/ai/ai-grade-writing";
 import { TeacherFeedbackPanel } from "@/components/writing/teacher-feedback-panel";
+import { StudentReview } from "@/components/writing/student-review";
 import type { TeacherFeedback, RichTeacherFeedback } from "@/lib/types";
 
 function bandToColor(band: number): string {
@@ -47,7 +48,7 @@ export default async function WritingDetailPage({
   ];
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 animate-fade-in-up">
+    <div className="max-w-3xl has-[[data-comparison]]:max-w-6xl mx-auto space-y-6 animate-fade-in-up">
       {/* Header */}
       <div>
         <Link
@@ -160,12 +161,14 @@ export default async function WritingDetailPage({
       </div>
 
       {/* Question Text */}
-      {entry.question_text && (
+      {(entry.question_text || entry.image_url) && (
         <div className="card-base p-5">
           <h2 className="heading-md mb-2">Question</h2>
-          <p className="text-sm text-[var(--color-ink-secondary)] whitespace-pre-wrap leading-relaxed">
-            {entry.question_text}
-          </p>
+          {entry.question_text && (
+            <p className="text-sm text-[var(--color-ink-secondary)] whitespace-pre-wrap leading-relaxed">
+              {entry.question_text}
+            </p>
+          )}
           {entry.image_url && (
             <div className="mt-4">
               <img src={entry.image_url} alt="Question image" className="max-h-72 w-auto rounded-md border" />
@@ -175,17 +178,17 @@ export default async function WritingDetailPage({
       )}
 
       {/* Essay Content */}
-      {entry.essay_content && (
-        <div className="card-base p-5">
+      <StudentReview entryId={entry.id} task={entry.task_type}>
+        <article className="card-base p-5 min-w-0 break-words">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="heading-md">Essay</h2>
+            <h2 className="heading-md">Original essay</h2>
             <span className="text-xs text-[var(--color-ink-muted)] font-mono">
               {entry.word_count ?? 0} words
             </span>
           </div>
-          <RichTextDisplay html={entry.essay_content} />
-        </div>
-      )}
+          <RichTextDisplay html={entry.essay_content} className="leading-7" />
+        </article>
+      </StudentReview>
 
       {/* Feedback */}
       <div className="card-base p-5 border-l-4" style={{ borderLeftColor: "#1B4D3E" }}>
