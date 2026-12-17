@@ -160,12 +160,14 @@ export default async function WritingDetailPage({
       </div>
 
       {/* Question Text */}
-      {entry.question_text && (
+      {(entry.question_text || entry.image_url) && (
         <div className="card-base p-5">
           <h2 className="heading-md mb-2">Question</h2>
-          <p className="text-sm text-[var(--color-ink-secondary)] whitespace-pre-wrap leading-relaxed">
-            {entry.question_text}
-          </p>
+          {entry.question_text && (
+            <p className="text-sm text-[var(--color-ink-secondary)] whitespace-pre-wrap leading-relaxed">
+              {entry.question_text}
+            </p>
+          )}
           {entry.image_url && (
             <div className="mt-4">
               <img src={entry.image_url} alt="Question image" className="max-h-72 w-auto rounded-md border" />

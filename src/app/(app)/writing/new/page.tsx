@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -110,9 +110,18 @@ export default function NewWritingEntryPage() {
     setSubType("");
   }
 
-  async function handleImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  useEffect(() => {
+    return () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    };
+  }, [imagePreview]);
+
+  async function uploadImage(file?: File) {
+    if (!file || uploadingImage) return;
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Please select an image file");
+      return;
+    }
     setUploadError(null);
     setUploadingImage(true);
     try {
@@ -146,12 +155,14 @@ export default function NewWritingEntryPage() {
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     e.currentTarget.classList.remove("bg-[var(--color-accent)]/5", "border-[var(--color-accent)]");
-    const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith("image/")) {
-      handleImageSelect({ target: { files: e.dataTransfer.files } } as unknown as React.ChangeEvent<HTMLInputElement>);
-    } else {
-      setUploadError("Please drop an image file");
-    }
+    void uploadImage(e.dataTransfer.files[0]);
+  }
+
+  function handleImagePaste(e: React.ClipboardEvent<HTMLDivElement>) {
+    const file = Array.from(e.clipboardData.files).find(file => file.type.startsWith("image/"));
+    if (!file) return;
+    e.preventDefault();
+    void uploadImage(file);
   }
 
   async function handleAIGrade() {
@@ -372,20 +383,43 @@ export default function NewWritingEntryPage() {
                 Question Image <span className="text-[var(--color-ink-muted)]">(optional)</span>
               </label>
 
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={e => {
+                  void uploadImage(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+                disabled={uploadingImage}
+                className="hidden"
+              />
               {!imagePreview ? (
                 <div
-                  onClick={() => fileInputRef.current?.click()}
+                  role="group"
+                  aria-label="Question image"
+                  tabIndex={0}
+                  onClick={e => e.currentTarget.focus()}
+                  onPaste={handleImagePaste}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
-                  className="relative border-2 border-dashed border-[var(--color-line)] rounded-lg p-8 text-center transition-colors cursor-pointer hover:border-[var(--color-accent)] hover:bg-[var(--color-accent)]/5"
+                  className="relative border-2 border-dashed border-[var(--color-line)] rounded-lg p-8 text-center transition-colors cursor-pointer hover:border-[var(--color-accent)] focus-within:border-[var(--color-accent)] focus-within:bg-[var(--color-accent-light)]"
                 >
                   <div className="flex flex-col items-center gap-3">
                     <UploadCloud className="w-10 h-10 text-[var(--color-accent)]" />
                     <div>
                       <p className="font-medium text-[var(--color-ink)]">Upload diagram or chart image</p>
                       <p className="text-xs text-[var(--color-ink-muted)] mt-1">
-                        Drag and drop or click to select
+                        Click here to paste (Ctrl+V or Cmd+V), drag and drop, or{" "}
+                        <button
+                          type="button"
+                          disabled={uploadingImage}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="text-[var(--color-accent)] underline cursor-pointer"
+                        >
+                          choose a file
+                        </button>
                       </p>
                     </div>
                     {uploadingImage && (
@@ -395,14 +429,6 @@ export default function NewWritingEntryPage() {
                       </div>
                     )}
                   </div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageSelect}
-                    disabled={uploadingImage}
-                    className="hidden"
-                  />
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -412,7 +438,6 @@ export default function NewWritingEntryPage() {
                       onClick={() => {
                         setImagePreview(null);
                         setImageUrl(null);
-                        if (fileInputRef.current) fileInputRef.current.value = "";
                       }}
                       className="absolute top-2 right-2 p-1.5 bg-[var(--color-critical)] hover:bg-red-600 text-white rounded-lg transition-colors cursor-pointer"
                       title="Remove image"
@@ -592,7 +617,7 @@ export default function NewWritingEntryPage() {
             <Button onClick={() => setStep(1)} variant="secondary">
               <ChevronLeft className="w-4 h-4" /> Back
             </Button>
-            <Button onClick={handleSubmit} variant="primary" loading={loading}>
+            <Button onClick={handleSubmit} variant="primary" loading={loading} disabled={uploadingImage}>
               Save Entry
             </Button>
           </div>
